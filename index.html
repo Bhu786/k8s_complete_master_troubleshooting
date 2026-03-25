@@ -1,0 +1,654 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans);color:var(--color-text-primary);background:transparent}
+.wrap{padding:0 0 3rem}
+
+.topbar{display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap}
+.search-box{flex:1;min-width:200px;padding:8px 12px 8px 34px;border:0.5px solid var(--color-border-secondary);border-radius:8px;background:var(--color-background-secondary);color:var(--color-text-primary);font-size:13px;outline:none;position:relative}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap::before{content:"⌕";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--color-text-tertiary);font-size:15px;pointer-events:none;z-index:1}
+.stats-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:1rem}
+.stat-pill{font-size:11px;padding:3px 10px;border-radius:20px;border:0.5px solid var(--color-border-tertiary);color:var(--color-text-secondary);background:var(--color-background-secondary)}
+.stat-pill b{color:var(--color-text-primary);font-weight:500}
+
+.filter-row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.2rem}
+.fbtn{font-size:11px;padding:4px 12px;border-radius:20px;border:0.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);color:var(--color-text-secondary);cursor:pointer;transition:all .15s;font-weight:500;white-space:nowrap}
+.fbtn:hover{border-color:var(--color-border-primary);color:var(--color-text-primary)}
+.fbtn.on{background:var(--color-text-primary);color:var(--color-background-primary);border-color:transparent}
+
+.domain-wrap{display:flex;flex-direction:column;gap:10px}
+.dom{border:0.5px solid var(--color-border-tertiary);border-radius:12px;background:var(--color-background-primary);overflow:hidden}
+.dom-hdr{display:flex;align-items:center;gap:10px;padding:11px 14px;cursor:pointer;user-select:none}
+.dom-ico{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+.dom-title{font-size:14px;font-weight:500;flex:1}
+.dom-meta{display:flex;align-items:center;gap:6px}
+.dom-cnt{font-size:11px;color:var(--color-text-secondary);background:var(--color-background-secondary);padding:2px 7px;border-radius:10px}
+.chev{font-size:10px;color:var(--color-text-tertiary);transition:transform .2s}
+.dom.open .chev{transform:rotate(180deg)}
+.dom-body{display:none;border-top:0.5px solid var(--color-border-tertiary)}
+.dom.open .dom-body{display:block}
+
+.prob{border-bottom:0.5px solid var(--color-border-tertiary);cursor:pointer}
+.prob:last-child{border-bottom:none}
+.prob:hover{background:var(--color-background-secondary)}
+.prob-hdr{display:flex;align-items:center;gap:8px;padding:10px 14px}
+.sev{font-size:10px;font-weight:500;padding:2px 7px;border-radius:4px;flex-shrink:0;letter-spacing:.3px}
+.sc{background:#FCEBEB;color:#791F1F}
+.sw{background:#FAEEDA;color:#633806}
+.si{background:#E6F1FB;color:#0C447C}
+.prob-name{font-size:13px;font-weight:500;flex:1;line-height:1.3}
+.prob-tag{font-size:10px;color:var(--color-text-tertiary);font-family:var(--font-mono);white-space:nowrap}
+.arr{font-size:10px;color:var(--color-text-tertiary);transition:transform .2s;flex-shrink:0}
+.prob.open .arr{transform:rotate(90deg)}
+
+.detail{display:none;padding:0 14px 14px 14px;border-top:0.5px dashed var(--color-border-tertiary)}
+.prob.open .detail{display:block}
+.sl{font-size:10px;font-weight:500;color:var(--color-text-tertiary);text-transform:uppercase;letter-spacing:.8px;margin:12px 0 5px}
+.item-list{list-style:none;display:flex;flex-direction:column;gap:3px}
+.item-list li{font-size:12.5px;line-height:1.5;color:var(--color-text-secondary);padding-left:12px;position:relative}
+.item-list li::before{content:"·";position:absolute;left:0;color:var(--color-text-tertiary)}
+.fix-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.fix-list li{display:flex;gap:7px;align-items:flex-start}
+.fnum{font-size:10px;background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:4px;padding:1px 5px;flex-shrink:0;font-weight:500;margin-top:1px;color:var(--color-text-secondary)}
+.fix-list li p{font-size:12.5px;line-height:1.5;color:var(--color-text-secondary)}
+.cmd{background:var(--color-background-secondary);border:0.5px solid var(--color-border-tertiary);border-radius:7px;padding:9px 11px;margin:7px 0;font-family:var(--font-mono);font-size:11px;line-height:1.8;white-space:pre;overflow-x:auto;color:var(--color-text-primary)}
+.c-cm{color:var(--color-text-tertiary)}
+.c-kw{color:#185FA5}
+.c-fl{color:#3B6D11}
+.tip{background:var(--color-background-warning);border:0.5px solid var(--color-border-warning);border-radius:7px;padding:9px 11px;margin-top:10px;font-size:12px;color:var(--color-text-warning);line-height:1.55}
+.tip strong{font-weight:500}
+.no-res{text-align:center;padding:3rem 1rem;color:var(--color-text-tertiary);font-size:13px}
+</style>
+
+<div class="wrap">
+<div class="topbar">
+  <div class="search-wrap">
+    <input class="search-box" placeholder="Search any error, symptom, command, fix..." id="si" oninput="doSearch(this.value)" />
+  </div>
+</div>
+<div class="stats-bar" id="statsBar"></div>
+<div class="filter-row" id="filterRow"></div>
+<div class="domain-wrap" id="domWrap"></div>
+<div class="no-res" id="noRes" style="display:none">No results found. Try a different keyword.</div>
+</div>
+
+<script>
+const D=[
+{id:"sched",cat:"Scheduling",ico:"📋",bg:"#E6F1FB",label:"Scheduling Issues",
+problems:[
+  {name:"Resource exhaustion — insufficient CPU/memory",sev:"c",tag:"sched/resources",
+  sym:["Pod shows STATUS: Pending indefinitely","kubectl describe pod shows FailedScheduling","Events: 0/3 nodes are available: 3 Insufficient cpu"],
+  causes:["No node has enough free CPU or memory to satisfy pod requests","Requests set too high relative to node capacity","Cluster autoscaler not configured or not scaled yet","Burst of deployments consuming all capacity simultaneously"],
+  cmd:`kubectl describe pod <pod> -n <ns>
+kubectl describe nodes | grep -A8 'Allocated resources'
+kubectl top nodes
+kubectl get pods --all-namespaces --field-selector=status.phase=Pending`,
+  fixes:["Check events in describe pod — exact resource shortage shown","Scale cluster: add nodes or enable cluster autoscaler","Reduce resource requests if over-provisioned","Check if any namespace quota is consuming space unfairly","Use LimitRange to cap per-pod requests in a namespace"],
+  tip:"If cluster autoscaler is enabled but not triggering, check: is the pending pod's request larger than any single node type can provide? Autoscaler can't help if no node instance type fits."},
+
+  {name:"Node affinity / label selector mismatch",sev:"c",tag:"sched/affinity",
+  sym:["FailedScheduling: node(s) didn't match Pod's node affinity/selector","Pod pending even with available node resources","Works in one environment but not another"],
+  causes:["nodeSelector references label that doesn't exist on any node","requiredDuringSchedulingIgnoredDuringExecution affinity has no matching node","Node labels changed after deployment was created","Typo in label key or value"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Node-Selectors'
+kubectl get nodes --show-labels
+kubectl label node <node> <key>=<value>
+kubectl get pods -o wide  # check which node assigned`,
+  fixes:["Compare pod nodeSelector with actual node labels exactly","Add missing label to correct node: kubectl label node <n> key=val","Switch from required to preferred affinity if strict placement not needed","Use nodeAffinity with preferredDuringScheduling for soft rules","Fix typos in label selectors — they're case-sensitive"],
+  tip:"Use `kubectl get nodes --show-labels` and compare side-by-side with your pod's nodeSelector. Most mismatches are typos or missing labels."},
+
+  {name:"Unbound PVC — no matching PersistentVolume",sev:"c",tag:"sched/pvc",
+  sym:["Pod pending waiting for PVC to bind","kubectl get pvc shows STATUS: Pending","Events: pod has unbound immediate PersistentVolumeClaims"],
+  causes:["No PV exists matching the PVC's storage class, size, or access mode","StorageClass doesn't have a dynamic provisioner","Cloud provisioner IAM permissions missing","Wrong accessMode: requesting ReadWriteMany on block storage"],
+  cmd:`kubectl get pvc -n <ns>
+kubectl describe pvc <name> -n <ns>
+kubectl get pv
+kubectl get storageclass
+kubectl get pods -n kube-system | grep provisioner`,
+  fixes:["Check if storageClass exists and has a provisioner","Verify PV exists with matching size, accessMode, and storageClassName","For AWS EBS/GCP PD: only ReadWriteOnce supported","For multi-pod writes: use EFS/NFS with ReadWriteMany","Check CSI driver pods are running and have cloud IAM permissions"],
+  tip:"ReadWriteMany requires distributed storage like NFS, Ceph, or AWS EFS. Cloud block volumes (EBS, GCE PD) are ReadWriteOnce — one node only."},
+
+  {name:"Node taints — missing pod tolerations",sev:"w",tag:"sched/taints",
+  sym:["FailedScheduling: node(s) had untolerated taint","Pod avoids certain nodes","All nodes tainted, no pod can schedule"],
+  causes:["Node has taint but pod spec has no matching toleration","Control plane nodes tainted with NoSchedule by default","Dedicated node pools have taints for isolation","Spot/preemptible node taint not tolerated"],
+  cmd:`kubectl describe node <node> | grep -A10 Taints
+kubectl get nodes -o custom-columns=NAME:.metadata.name,TAINTS:.spec.taints
+kubectl describe pod <pod> | grep -A5 Tolerations`,
+  fixes:["Add toleration to pod spec matching the node taint key/value/effect","For spot nodes: tolerate kubernetes.azure.com/scalesetpriority=spot:NoSchedule","To schedule on control plane: tolerate node-role.kubernetes.io/control-plane:NoSchedule","Remove taint from node if isolation no longer needed: kubectl taint node <n> key-"],
+  tip:"Taints and tolerations are an allowlist mechanism — a pod MUST tolerate ALL taints on a node to be scheduled there. One missing toleration = rejection."},
+
+  {name:"Topology spread constraints violation",sev:"w",tag:"sched/topology",
+  sym:["Pod pending despite available nodes","Events show TopologySpreadConstraints violation","Some zones have pods, others blocked"],
+  causes:["maxSkew too strict with whenUnsatisfiable: DoNotSchedule","Nodes in some zones missing required topology labels","Too few nodes to satisfy spread requirements","minDomains requirement not met"],
+  cmd:`kubectl describe pod <pod> | grep -A15 'Topology Spread'
+kubectl get nodes --show-labels | grep topology.kubernetes.io/zone
+kubectl get pods -o wide -n <ns>`,
+  fixes:["Increase maxSkew if strict spread not required","Use whenUnsatisfiable: ScheduleAnyway for soft constraints","Verify all nodes have topology.kubernetes.io/zone labels","Add more nodes in under-represented zones","Reduce minDomains if you have fewer zones than required"],
+  tip:"Topology spread is zone-aware scheduling. Always label nodes with topology.kubernetes.io/zone and region labels when using multi-zone clusters."},
+
+  {name:"Pod priority / preemption issues",sev:"w",tag:"sched/priority",
+  sym:["High priority pod evicts lower-priority pods unexpectedly","Low priority pods keep getting evicted","PriorityClass not having expected effect"],
+  causes:["PriorityClass not assigned to pod","Wrong PriorityClass value — lower than expected","Preemption disabled in scheduler config","Low-priority pods not being preempted for critical pods"],
+  cmd:`kubectl get priorityclass
+kubectl describe pod <pod> | grep Priority
+kubectl get pods -n <ns> -o custom-columns=NAME:.metadata.name,PRIORITY:.spec.priority`,
+  fixes:["Create PriorityClass with appropriate value (higher = more priority)","Assign priorityClassName in pod spec","Mark system-critical workloads with system-cluster-critical or system-node-critical","Set preemptionPolicy: Never to prevent a high-priority pod from preempting others","Use PodDisruptionBudget to protect key workloads from preemption"],
+  tip:"Priority values: system-cluster-critical=2000000000, system-node-critical=2000001000. User workloads should be < 1000000000 to never preempt system components."}
+]},
+
+{id:"container",cat:"Container",ico:"📦",bg:"#EAF3DE",label:"Container Creation Failures",
+problems:[
+  {name:"Missing ConfigMap — non-existent CM reference",sev:"c",tag:"container/configmap",
+  sym:["Pod stuck in ContainerCreating","Events: configmap not found","Error: couldn't find key in ConfigMap"],
+  causes:["ConfigMap doesn't exist in the pod's namespace","ConfigMap name typo in pod spec","ConfigMap deleted but deployment still references it","Wrong namespace — ConfigMap in different ns"],
+  cmd:`kubectl get configmap -n <ns>
+kubectl describe pod <pod> -n <ns> | grep -A10 Events
+kubectl get configmap <name> -n <ns> -o yaml
+kubectl describe deployment <n> -n <ns> | grep -A5 ConfigMap`,
+  fixes:["Create the missing ConfigMap: kubectl create configmap <n> --from-file=config.yml","Verify namespace matches pod namespace exactly","Check for typos in configMapRef.name or configMapKeyRef.name","If CM was deleted: recreate from source or Git history","Use optional: true in volumeMount if CM is not always required"],
+  tip:"ConfigMaps and Secrets must exist in the same namespace as the pod. kubectl get configmap -n <ns> first — don't assume it exists."},
+
+  {name:"Missing Secret — non-existent Secret reference",sev:"c",tag:"container/secret",
+  sym:["ContainerCreating stuck — secret not found","Pod events: secret not found","Environment variable not populated"],
+  causes:["Secret doesn't exist in pod's namespace","Wrong secret name or key referenced","ExternalSecrets operator not syncing","Secret deleted or rotated without updating reference","Sealed secret not decrypted yet"],
+  cmd:`kubectl get secret -n <ns>
+kubectl describe pod <pod> | grep -A10 Events
+kubectl describe secret <name> -n <ns>
+kubectl get externalsecret -n <ns>
+kubectl describe externalsecret <name> -n <ns>`,
+  fixes:["Create secret: kubectl create secret generic <n> --from-literal=key=val","Verify secret key name matches exactly — kubectl get secret <n> -o yaml","For ExternalSecrets: check operator logs and secret store connectivity","For SealedSecrets: verify bitnami/sealed-secrets controller is running","Use stringData in secret YAML to avoid base64 encoding errors"],
+  tip:"kubectl exec <pod> -- env | grep MYSECRET — always verify the secret actually landed in the container. Spec being correct doesn't guarantee delivery."},
+
+  {name:"Resource quotas exceeded in namespace",sev:"c",tag:"container/quota",
+  sym:["Error creating pod: exceeded quota","Events: exceeded quota for cpu/memory/pods","Pod creation fails only in specific namespace"],
+  causes:["Namespace ResourceQuota limits CPU/memory/pod count","Quota set too low for workload","LimitRange default values unexpected","Quota not accounting for sidecar injections like Istio"],
+  cmd:`kubectl describe resourcequota -n <ns>
+kubectl get resourcequota -n <ns> -o yaml
+kubectl describe limitrange -n <ns>
+kubectl get pods -n <ns> | wc -l`,
+  fixes:["Check current usage vs limit: kubectl describe quota -n <ns>","Increase quota: edit ResourceQuota object or apply updated manifest","Delete unused/stale pods to free quota","Account for Istio sidecar resource requests in quota calculation","Use LimitRange to set sensible defaults so pods without requests still count"],
+  tip:"Istio sidecar injection adds ~100m CPU + 128Mi memory per pod. If you have quotas, always account for sidecars or pods will silently fail to create."},
+
+  {name:"Image pull issues — ImagePullBackOff",sev:"c",tag:"container/imagepull",
+  sym:["STATUS: ImagePullBackOff or ErrImagePull","Events: Failed to pull image","Pod never reaches ContainerCreating"],
+  causes:["Image name or tag doesn't exist in registry","Private registry requires authentication — imagePullSecret missing","Docker Hub rate limiting (429 Too Many Requests)","Registry network unreachable from cluster nodes","Digest pinned image was deleted from registry"],
+  cmd:`kubectl describe pod <pod> | grep -A15 Events
+kubectl get secret regcred -n <ns>
+# Create pull secret:
+kubectl create secret docker-registry regcred \
+  --docker-server=registry.io \
+  --docker-username=user \
+  --docker-password=pass -n <ns>
+# Verify image exists:
+docker pull <image>:<tag>`,
+  fixes:["Verify image:tag exists manually with docker pull","Create imagePullSecret and add to pod spec under imagePullSecrets","For ECR: use AWS credentials or attach IAM role to nodes","For Docker Hub rate limits: authenticate or mirror to private registry","Never use :latest in production — pin specific digest or semantic version"],
+  tip:"Always pin image tags. `image: myapp:latest` means different code deploys on different days. Use `image: myapp:v1.2.3` or digest pinning for reproducible deploys."},
+
+  {name:"Wrong container command / entrypoint",sev:"c",tag:"container/entrypoint",
+  sym:["Container starts and immediately exits","Exit code 127 (command not found)","Exit code 126 (permission denied on binary)","CrashLoopBackOff immediately on first start"],
+  causes:["command/args in pod spec overrides Dockerfile CMD/ENTRYPOINT incorrectly","Binary path doesn't exist in image","Shell not available in distroless/scratch images","Args passed incorrectly — missing -- separator"],
+  cmd:`kubectl logs <pod>
+kubectl logs <pod> --previous
+# Inspect image locally:
+docker run -it --entrypoint /bin/sh <image>
+kubectl describe pod <pod> | grep -A10 'Command\|Args'`,
+  fixes:["Check exit code: 127 = command not found, fix the binary path","Use kubectl logs --previous for crash output","Override entrypoint temporarily to debug: command: [/bin/sh, -c, sleep 3600]","For distroless: use kubectl debug with sidecar image to inspect","Verify command array vs shell form: ['/app/server'] vs ['/bin/sh','-c','exec /app/server']"],
+  tip:"Use `kubectl debug -it <pod> --image=busybox --target=<container>` to attach a debug sidecar to a running distroless container without restarting it."},
+
+  {name:"Init container failures",sev:"c",tag:"container/initcontainer",
+  sym:["Pod stuck in Init:0/1 or Init:1/2","Init:Error status","Main container never starts"],
+  causes:["Init script exits with non-zero code","Dependency service not yet available","Init container image missing or wrong","Network policy blocks init container outbound traffic","DB migration script fails"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Init Containers'
+kubectl logs <pod> -c <init-container-name>
+kubectl get pod <pod> -o jsonpath='{.status.initContainerStatuses[*].state}'`,
+  fixes:["Get init container name: kubectl get pod <n> -o jsonpath='{.spec.initContainers[*].name}'","Check init logs: kubectl logs <pod> -c <initContainerName>","Add retry loop in init script: until nc -z db 5432; do sleep 2; done","Verify network policy allows init container to reach its dependency","Use helm hook weights for ordering rather than init containers when possible"],
+  tip:"Init containers run sequentially and all must succeed before main container starts. They're perfect for migrations and config setup — but always add retry logic with sleep."},
+
+  {name:"ContainerCreating stuck — volume mount issues",sev:"c",tag:"container/volmount",
+  sym:["Pod stuck in ContainerCreating for minutes","Events show Unable to attach or mount volumes","Multi-Attach error for volume"],
+  causes:["PVC stuck attaching to node","EBS volume already attached to another node (ReadWriteOnce)","CSI driver not running on the node","NFS mount timing out","Volume is in wrong AZ vs pod's node AZ"],
+  cmd:`kubectl describe pod <pod> -n <ns> | grep -A20 Events
+kubectl get pods -n kube-system | grep csi
+kubectl describe node <node> | grep -A5 Conditions
+kubectl get volumeattachments`,
+  fixes:["Multi-attach error: delete old pod first, EBS can only attach to one node","Check CSI driver pods are running on the target node","Verify EBS volume and node are in same AZ — cross-AZ attach fails","For NFS: check NFS server reachability from node","Force detach: kubectl delete volumeattachment <name> carefully"],
+  tip:"Multi-Attach EBS errors happen when a pod moves to a new node but the old attachment hasn't been released. The safest fix: delete the stuck volumeattachment resource."}
+]},
+
+{id:"runtime",cat:"Runtime",ico:"⚡",bg:"#FAEEDA",label:"Runtime Errors",
+problems:[
+  {name:"CrashLoopBackOff — application crashing",sev:"c",tag:"runtime/crashloop",
+  sym:["STATUS: CrashLoopBackOff","RESTARTS column increasing rapidly","Container starts then exits immediately"],
+  causes:["Application code exits with non-zero code","Unhandled exception on startup","Missing environment variable causes panic","Database connection fails and app doesn't retry","Liveness probe kills healthy container"],
+  cmd:`kubectl logs <pod> --previous
+kubectl describe pod <pod> | grep -A15 'Last State'
+kubectl get pod <pod> -o jsonpath='{.status.containerStatuses[0].lastState.terminated.exitCode}'
+kubectl get events -n <ns> --sort-by=.metadata.creationTimestamp`,
+  fixes:["--previous logs are the key: kubectl logs <pod> --previous","Exit code 0 = app exited cleanly (wrong command/entrypoint), 1 = crash, 137 = OOM, 143 = SIGTERM","Fix root cause from logs — most crashes show the error before exit","If liveness probe killing healthy pod: increase initialDelaySeconds and failureThreshold","Add retry logic for DB connections — don't crash on first connection failure"],
+  tip:"Backoff delay: K8s waits 10s, 20s, 40s, 80s, 160s, 300s (max) between restarts. A pod in CrashLoopBackOff is less impactful than you think — it keeps retrying."},
+
+  {name:"OOMKilled — out of memory",sev:"c",tag:"runtime/oomkill",
+  sym:["Exit code 137","lastState.reason: OOMKilled","Container stops with no error message in app logs","Pod restarts quietly"],
+  causes:["Memory limit set too low for workload","Memory leak in application","JVM heap not capped to container limit","Node memory pressure triggers kernel OOM killer","Sidecar containers consuming unexpected memory"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Last State'
+kubectl top pods -n <ns> --containers
+kubectl get pod <pod> -o jsonpath='{.spec.containers[*].resources.limits}'
+# Check per-container memory:
+kubectl top pods -n <ns> --containers | grep <pod>`,
+  fixes:["Increase memory limit in pod spec resources.limits.memory","For JVM: set -Xmx to 75% of container memory limit","For Node.js: set --max-old-space-size accordingly","Use kubectl top pods --containers to identify which container OOMs","Enable VPA to auto-right-size memory limits based on actual usage"],
+  tip:"Exit code 137 = OOMKilled by kernel, always. Check `kubectl describe pod | grep OOMKilled`. The kernel kills without warning — no log entry appears before the kill."},
+
+  {name:"Liveness probe failure — pod restarting",sev:"c",tag:"runtime/liveness",
+  sym:["Pod restarts periodically with no crash","Events: Liveness probe failed","HTTP probe returns non-200 or TCP probe times out","App is actually fine but keeps restarting"],
+  causes:["initialDelaySeconds too short — probe fires before app is ready","failureThreshold too low","Application under load responds slowly to probe","Wrong probe endpoint path or port","GC pause in JVM causes temporary unresponsiveness"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Liveness'
+kubectl describe pod <pod> | grep -A20 Events | grep liveness
+# Test probe manually from inside pod:
+kubectl exec <pod> -- wget -qO- http://localhost:8080/health`,
+  fixes:["Increase initialDelaySeconds: 30-60s for slow-starting apps","Increase failureThreshold from 3 to 5-10 to tolerate transient slowness","Increase periodSeconds to reduce probe frequency","Separate liveness from readiness: readiness = can serve traffic, liveness = not deadlocked","For JVM: use exec probe instead of http if GC pauses cause HTTP timeouts"],
+  tip:"Liveness = is the container deadlocked/zombie? Only restart if it is. Readiness = can it serve traffic? These are different questions. Don't conflate them."},
+
+  {name:"Readiness probe failure — pod not receiving traffic",sev:"w",tag:"runtime/readiness",
+  sym:["Pod is Running but receives no traffic","kubectl get endpoints shows pod IP missing","Service has 0 ready endpoints"],
+  causes:["Readiness probe failing — pod marked not-ready","App still initializing when probe fires","DB connection not established yet","Readiness probe wrong port or path","App dependent service down"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Readiness'
+kubectl get endpoints <svc> -n <ns>
+kubectl describe endpoints <svc> -n <ns>
+# Test readiness path:
+kubectl exec <pod> -- curl -s http://localhost:<port>/ready`,
+  fixes:["Check endpoints — if pod IP not listed, it's failing readiness","Test readiness endpoint manually from inside the pod","Set initialDelaySeconds to cover app startup time","Verify readiness probe path returns 200 — not 404 or 503","Add startupProbe to handle slow initial startup separately from readiness"],
+  tip:"Use startupProbe (K8s 1.18+) for slow-starting apps. It disables liveness+readiness until app signals startup complete. Set failureThreshold high enough for worst-case startup time."},
+
+  {name:"Health check failure — custom probe issues",sev:"w",tag:"runtime/healthcheck",
+  sym:["Exec probe returning non-zero exit code","gRPC health probe failing","Periodic container restarts from probe failures"],
+  causes:["Exec probe command not available in container (distroless)","gRPC health protocol not implemented in app","timeoutSeconds too low for exec command","probe depends on external resource that's slow"],
+  cmd:`kubectl describe pod <pod> | grep -A15 'Liveness\|Readiness\|Startup'
+kubectl exec <pod> -- <probe-command>  # test manually
+kubectl describe pod <pod> | grep 'Probe succeeded\|Probe failed'`,
+  fixes:["For exec: verify the command is available in the container image","For gRPC: use grpc-health-probe binary or implement health.proto service","Increase timeoutSeconds for exec probes that may be slow","Use HTTP probe to /healthz endpoint — simplest and most reliable","Add grpc-health-probe as initContainer copy from a sidecar if not in image"],
+  tip:"gRPC health probes require the app to implement the gRPC Health Checking Protocol (health.proto). Use the grpc-health-probe binary as your probe command."},
+
+  {name:"Application crash — runtime error in logs",sev:"c",tag:"runtime/appcrash",
+  sym:["Non-zero exit code in last state","Error stacktrace in kubectl logs","Container exits repeatedly with code 1","Panic/fatal message in logs"],
+  causes:["Unhandled exception","Nil pointer / null dereference","Misconfigured environment variable causes startup panic","Database schema mismatch","Dependency library incompatibility"],
+  cmd:`kubectl logs <pod>
+kubectl logs <pod> --previous
+kubectl logs <pod> --tail=100
+kubectl logs <pod> -f  # follow live
+kubectl logs <pod> --timestamps`,
+  fixes:["Read the full stack trace — the top frame shows the crash location","Check if a required env var is empty: kubectl exec <pod> -- env","Verify DB connectivity from within the pod: kubectl exec <pod> -- nc -zv db 5432","Add structured logging to capture context before crash","Use kubectl logs --previous to see crash from last restart"],
+  tip:"For multi-container pods: kubectl logs <pod> -c <container-name>. Without -c it defaults to first container. Always specify container in scripts."},
+
+  {name:"Startup probe issues — slow app initialization",sev:"w",tag:"runtime/startup",
+  sym:["Fast-starting pods fine but slow ones keep restarting","CrashLoopBackOff on apps that need 60+ seconds to start","Liveness probe kills app before it finishes loading"],
+  causes:["No startupProbe configured — liveness probe fires too early","initialDelaySeconds on liveness not long enough","App loads large ML model or index on startup","DB migrations run on startup causing delay"],
+  cmd:`kubectl describe pod <pod> | grep -A10 'Startup Probe'
+kubectl get pod <pod> -o yaml | grep -A15 startupProbe
+kubectl describe pod <pod> | grep -B5 'Liveness probe failed'`,
+  fixes:["Add startupProbe with high failureThreshold: failureThreshold*periodSeconds = max startup time","While startupProbe fails, liveness is disabled — app gets full startup window","Example: failureThreshold: 30, periodSeconds: 10 = 300s startup window","Remove initialDelaySeconds from liveness once startupProbe is configured","Keep startupProbe simple: HTTP /healthz or TCP port check"],
+  tip:"The formula: startupProbe failureThreshold × periodSeconds = maximum allowed startup time. Set this generously. A slow startup is better than a restart loop."},
+
+  {name:"Resource throttling — CPU limit too strict",sev:"w",tag:"runtime/cputhrottle",
+  sym:["App is slow but CPU usage looks low","High CPU throttle % in metrics","Latency spikes on CPU-intensive operations","kubectl top shows <100m but app lags"],
+  causes:["CPU limit set too low — app gets throttled when bursting","CFS period throttling — burst above limit gets queued","Limit set to request value with no burst headroom","Noisy-neighbor node with CPU competition"],
+  cmd:`# Check throttling (Prometheus):
+container_cpu_cfs_throttled_seconds_total
+container_cpu_cfs_throttled_periods_total / container_cpu_cfs_periods_total
+kubectl top pods -n <ns> --containers
+kubectl describe pod <pod> | grep -A5 'Limits\|Requests'`,
+  fixes:["Increase CPU limit — throttling is different from CPU usage","Set limit higher than request to allow bursting: request: 100m, limit: 500m","Monitor throttle ratio: > 25% throttled = performance impact","For latency-sensitive apps: set limit=request to guarantee consistent performance","Consider removing CPU limits in trusted namespaces — rely on requests for scheduling"],
+  tip:"CPU throttling is invisible in kubectl top. You see low CPU usage but the app is slow. Always check container_cpu_cfs_throttled_periods_total in Prometheus."}
+]},
+
+{id:"netw",cat:"Networking",ico:"🔗",bg:"#FBEAF0",label:"Networking Issues",
+problems:[
+  {name:"Service misconfiguration — label selector mismatch",sev:"c",tag:"net/selector",
+  sym:["Service exists but no traffic reaches pods","kubectl get endpoints shows empty","curl to ClusterIP times out"],
+  causes:["Service selector doesn't match pod labels","Label key/value typo","Pod labels changed after service created","Multiple deployments with overlapping selectors"],
+  cmd:`kubectl describe svc <svc> -n <ns>
+kubectl get endpoints <svc> -n <ns>
+kubectl get pods -n <ns> --show-labels
+# Compare selector vs labels:
+kubectl get svc <svc> -o jsonpath='{.spec.selector}'
+kubectl get pods -l <key>=<value> -n <ns>`,
+  fixes:["Check Endpoints — if <none> it's always a selector mismatch","Get service selector: kubectl get svc <n> -o jsonpath='{.spec.selector}'","List pods matching selector: kubectl get pods -l app=myapp -n <ns>","Fix label in pod spec or selector in service spec to match","Use kubectl label pod <pod> app=myapp to add missing label temporarily"],
+  tip:"Empty endpoints = selector mismatch. This is the most common networking mistake in K8s. Always check with kubectl get endpoints right after deploying a service."},
+
+  {name:"Wrong port — targetPort misconfiguration",sev:"c",tag:"net/port",
+  sym:["Service routes traffic but connection refused","Pod receives connection but wrong port","HTTP 502 from Ingress backend"],
+  causes:["targetPort in Service doesn't match containerPort in pod","Port name used in targetPort but name doesn't exist","Protocol mismatch: TCP vs UDP"],
+  cmd:`kubectl describe svc <svc> -n <ns>
+kubectl describe pod <pod> -n <ns> | grep -A5 Ports
+# Test direct pod connection:
+kubectl exec debug -- curl http://<pod-ip>:<containerPort>
+kubectl get svc <svc> -o yaml | grep -A10 ports`,
+  fixes:["targetPort must match the actual port the container listens on","If using named port: containerPort must have matching name field","Test pod directly by IP to isolate service vs app issue","Use `netstat -tlnp` or `ss -tlnp` inside pod to confirm listening port","Check if app reads PORT env var and is it set correctly"],
+  tip:"Test directly: kubectl exec debug -- curl http://<pod-ip>:8080. If that works but service doesn't, the service config is wrong. If that fails, the app config is wrong."},
+
+  {name:"DNS resolution failure inside cluster",sev:"c",tag:"net/dns",
+  sym:["nslookup returns NXDOMAIN","connection refused — unknown host","Service reachable by IP but not by name"],
+  causes:["CoreDNS pods down or crashlooping","NetworkPolicy blocking UDP/TCP port 53","ndots configuration causing incorrect resolution","DNS cache poisoning or stale TTL","Service in different namespace — short name fails"],
+  cmd:`kubectl get pods -n kube-system -l k8s-app=kube-dns
+kubectl logs -n kube-system -l k8s-app=kube-dns --tail=50
+# Test DNS from pod:
+kubectl exec -it <pod> -- nslookup kubernetes.default
+kubectl exec -it <pod> -- nslookup <svc>.<ns>.svc.cluster.local
+kubectl exec -it <pod> -- cat /etc/resolv.conf`,
+  fixes:["Test: nslookup kubernetes.default — if fails, CoreDNS is broken","Check CoreDNS pods: kubectl get pods -n kube-system -l k8s-app=kube-dns","Always use FQDN across namespaces: <svc>.<ns>.svc.cluster.local","NetworkPolicy: allow UDP+TCP port 53 outbound to kube-system from all pods","Restart CoreDNS: kubectl rollout restart deployment/coredns -n kube-system"],
+  tip:"Short DNS names only work within the same namespace. Cross-namespace: always use <service>.<namespace>.svc.cluster.local — the FQDN. Add this to your coding standards."},
+
+  {name:"NetworkPolicy blocking traffic — deny-all",sev:"w",tag:"net/netpol",
+  sym:["Traffic worked before, then stopped","Only some pods can reach a service","curl works from one namespace but not another","DNS stops working after applying policy"],
+  causes:["Default deny-all policy applied without exceptions","DNS traffic (port 53) not whitelisted","Missing egress rule to external services","Namespace selector incorrectly configured","Missing ingress rule on receiver side"],
+  cmd:`kubectl get networkpolicy -n <ns>
+kubectl describe networkpolicy -n <ns>
+# Check if traffic is being dropped (Cilium):
+cilium monitor --type drop
+# Calico:
+calicoctl get networkpolicy -n <ns>
+kubectl run debug --image=nicolaka/netshoot -it --rm`,
+  fixes:["Always allow DNS when adding deny-all: egress to port 53 UDP+TCP to kube-system","Check both ingress (on receiver) AND egress (on sender) are allowed","Use Cilium Hubble UI for visual traffic flow — shows exactly what's dropped","Test by temporarily deleting suspect policy to confirm it's the blocker","Label namespaces: kubectl label ns kube-system name=kube-system for selector use"],
+  tip:"When creating a deny-all policy, add DNS allow rule on day one: egress to port 53 TCP+UDP with namespaceSelector matching kube-system. Forgetting DNS breaks everything silently."},
+
+  {name:"Ingress 502/503/404 errors",sev:"c",tag:"net/ingress",
+  sym:["502 Bad Gateway from Ingress","503 Service Unavailable","404 for valid URL paths","HTTPS termination failing"],
+  causes:["Backend pods not Ready — 0 healthy endpoints","Wrong serviceName or servicePort in Ingress spec","ingressClassName not set or wrong","TLS secret missing or expired","Path regex mismatch: Prefix vs Exact"],
+  cmd:`kubectl describe ingress <n> -n <ns>
+kubectl get pods -n ingress-nginx
+kubectl logs -n ingress-nginx deploy/ingress-nginx-controller
+kubectl get svc <backend-svc> -n <ns>
+kubectl describe secret <tls-secret> -n <ns>`,
+  fixes:["502: backend pods are unhealthy — fix the deployment, not the ingress","503: endpoints empty — check service selector and pod readiness","404: verify pathType=Prefix vs Exact and trailing slashes in path","Verify ingressClassName matches your controller: kubectl get ingressclass","TLS: secret must be in same namespace as Ingress resource"],
+  tip:"Use `kubectl describe ingress` — the Rules section shows exactly what paths map to what backends. Cross-check with `kubectl get endpoints <backend-svc>` to confirm pods are Ready."},
+
+  {name:"LoadBalancer stuck in Pending — no external IP",sev:"w",tag:"net/lb",
+  sym:["EXTERNAL-IP shows <pending> for LoadBalancer service","No external access to service","Cloud LB not provisioned"],
+  causes:["Cloud CCM not running","Cloud quota exceeded (ELB limit, Elastic IP limit)","Missing cloud provider annotations","Bare-metal cluster without MetalLB","Subnet not tagged for LB provisioning (AWS)"],
+  cmd:`kubectl describe svc <svc> -n <ns>
+kubectl get events -n <ns> | grep <svc>
+kubectl get pods -n kube-system | grep cloud-controller
+# For AWS: check subnet tags
+# kubernetes.io/role/elb=1 required for public LB`,
+  fixes:["Check cloud-controller-manager logs for provisioning errors","Verify cloud quotas in AWS/GCP/Azure console","For AWS: tag subnets with kubernetes.io/role/elb=1","For bare-metal: install MetalLB and configure IP pool","Use NodePort + external Ingress as cost-effective alternative"],
+  tip:"One LoadBalancer service = one cloud load balancer = real cost. Use 1 Ingress controller LoadBalancer + many Ingress rules instead of many LB services."},
+
+  {name:"Pod-to-pod communication failing — CNI issues",sev:"c",tag:"net/cni",
+  sym:["Pods on same node can communicate but cross-node fails","MTU issues causing packet drops","CIDR overlap with on-premise network","Pod IPs unreachable from nodes"],
+  causes:["CNI plugin misconfigured or crashed","Pod CIDR overlaps with VPC/on-prem CIDR","MTU mismatch between CNI and underlying network","CNI DaemonSet pods not running on all nodes","Calico/Flannel BGP peering issues"],
+  cmd:`kubectl get pods -n kube-system | grep -E 'calico|flannel|cilium|weave'
+kubectl logs -n kube-system <cni-pod>
+# Test cross-node pod connectivity:
+kubectl exec <pod-on-node1> -- ping <pod-ip-on-node2>
+kubectl exec <pod> -- ip route
+kubectl exec <pod> -- ip addr`,
+  fixes:["Verify CNI pods running on ALL nodes: kubectl get pods -n kube-system -o wide","Check CNI logs for configuration or peering errors","Fix MTU: set CNI MTU to (node MTU - overhead), e.g., VxLAN needs -50 bytes","Resolve CIDR overlap: change pod CIDR to non-overlapping range","Restart CNI DaemonSet: kubectl rollout restart ds/calico-node -n kube-system"],
+  tip:"MTU issues cause intermittent failures with large packets. If small requests work but large ones fail, check MTU. Kubernetes on cloud: VxLAN/Geneve need MTU reduction of 50-100 bytes."}
+]},
+
+{id:"nodes",cat:"Infrastructure",ico:"🖥️",bg:"#E1F5EE",label:"Node & Cluster Issues",
+problems:[
+  {name:"Node NotReady — kubelet failure",sev:"c",tag:"node/notready",
+  sym:["kubectl get nodes shows NotReady","Pods on that node stuck in Unknown state","Workloads not scheduling to that node"],
+  causes:["kubelet crashed or not running","Node disk pressure / memory pressure / PID pressure","CNI plugin broken on the node","VM/host went down","Node kernel panic"],
+  cmd:`kubectl describe node <node>
+kubectl get node <node> -o yaml | grep -A20 conditions
+# SSH into node:
+sudo systemctl status kubelet
+sudo journalctl -u kubelet -n 100
+sudo systemctl restart kubelet`,
+  fixes:["SSH to node and check: systemctl status kubelet","Check kubelet logs: journalctl -u kubelet -f","Check node conditions: DiskPressure/MemoryPressure/PIDPressure","Fix root condition (free disk, kill memory hog), then restart kubelet","Cordon first: kubectl cordon <node> to stop new scheduling during fix"],
+  tip:"Cordon before you touch a sick node: kubectl cordon <node>. Drain if needed: kubectl drain <node> --ignore-daemonsets. Fix. Uncordon when done. This is the safe procedure."},
+
+  {name:"etcd cluster degraded / high latency",sev:"c",tag:"node/etcd",
+  sym:["kubectl commands hang for seconds","API server logs show etcd timeout","etcd leader election happening frequently","All cluster operations slow"],
+  causes:["etcd disk I/O too slow — HDD instead of SSD","etcd data directory approaching size limit","High object count in etcd","Network latency between etcd members","etcd compaction not running"],
+  cmd:`ETCDCTL_API=3 etcdctl endpoint health \
+  --endpoints=https://127.0.0.1:2379 \
+  --cacert=/etc/kubernetes/pki/etcd/ca.crt \
+  --cert=/etc/kubernetes/pki/etcd/peer.crt \
+  --key=/etc/kubernetes/pki/etcd/peer.key
+ETCDCTL_API=3 etcdctl endpoint status --write-out=table`,
+  fixes:["etcd requires < 10ms sequential write latency — use NVMe SSD","Compact: etcdctl compact <latest-revision>","Defrag: etcdctl defrag","Enable auto-compaction: --auto-compaction-retention=1h","Set etcd quota: --quota-backend-bytes=8589934592 (8GB)"],
+  tip:"etcd is the heart of K8s. Slow etcd = slow cluster. Use dedicated NVMe disks. Monitor wal_fsync_duration_seconds — alert if P99 > 25ms."},
+
+  {name:"Node disk pressure — eviction triggered",sev:"w",tag:"node/disk",
+  sym:["DiskPressure condition on node","Pods being evicted from that node","kubelet logs show eviction messages"],
+  causes:["Container image cache filling /var/lib/containerd","Application logs filling /var/log","Large emptyDir volumes","Old pod filesystem layers accumulating"],
+  cmd:`# On the node:
+df -h
+du -sh /var/lib/containerd/* | sort -rh | head
+du -sh /var/log/pods/* | sort -rh | head
+crictl rmi --prune
+journalctl --disk-usage`,
+  fixes:["Prune unused images: crictl rmi --prune","Clean old pod logs: find /var/log/pods -name '*.log' -mtime +7 -delete","Set log rotation: --container-log-max-size=10Mi in kubelet config","Configure eviction thresholds: imagefs.available<15%","Add dedicated disk for container storage separate from OS disk"],
+  tip:"Set soft eviction threshold 15% free so eviction starts before hard pressure at 10%. Hard eviction is abrupt — soft gives running pods time to finish."},
+
+  {name:"Control plane API server down",sev:"c",tag:"node/apiserver",
+  sym:["kubectl: connection refused","All cluster operations fail","Monitoring and CI/CD can't connect to cluster"],
+  causes:["kube-apiserver pod OOMKilled","etcd down — API server can't write state","TLS certificate expired","Admission webhook unreachable blocking all requests"],
+  cmd:`# On control plane node:
+sudo crictl ps | grep kube-apiserver
+sudo journalctl -u kubelet | grep apiserver
+cat /var/log/pods/kube-system_kube-apiserver*/kube-apiserver/*.log
+# Check cert expiry:
+openssl x509 -in /etc/kubernetes/pki/apiserver.crt -noout -dates`,
+  fixes:["Check apiserver static pod: crictl ps | grep apiserver","View logs on control plane via /var/log/pods","If cert expired: kubeadm certs renew all then restart kubelet","Disable broken webhooks: kubectl delete validatingwebhookconfiguration <n>","If etcd down: restore from backup — document this procedure before you need it"],
+  tip:"Break-glass procedure: 1. Admin kubeconfig on control plane node 2. crictl access to static pods 3. etcd backup restore procedure. Document this before you need it."}
+]},
+
+{id:"storage",cat:"Storage",ico:"💾",bg:"#EEEDFE",label:"Storage & Volumes",
+problems:[
+  {name:"PVC stuck Pending — provisioner not creating PV",sev:"c",tag:"stor/pvc",
+  sym:["PVC STATUS: Pending indefinitely","Pod waiting for volume","No PV auto-created"],
+  causes:["StorageClass has no dynamic provisioner","CSI driver not running","Cloud IAM missing — can't create cloud volume","AccessMode unsupported by storage class","Namespace quota blocks PVC creation"],
+  cmd:`kubectl describe pvc <n> -n <ns>
+kubectl get storageclass
+kubectl describe storageclass <n>
+kubectl get pods -n kube-system | grep -E 'csi|provisioner'
+kubectl logs -n kube-system <csi-driver-pod>`,
+  fixes:["Check StorageClass provisioner field — must match a running CSI driver","Verify CSI driver DaemonSet/Deployment pods are all Running","For AWS EBS: attach EBS CSI IAM policy to node role","For ReadWriteMany: use EFS/NFS StorageClass, not EBS","Check resource quota: kubectl describe resourcequota -n <ns>"],
+  tip:"kubectl describe pvc shows exactly why provisioning failed — always read the Events section. It will say 'failed to provision: <reason>' with the exact error from the CSI driver."},
+
+  {name:"StatefulSet volumes not created per pod",sev:"w",tag:"stor/statefulset",
+  sym:["StatefulSet pods stuck Pending","PVCs not auto-created","Each pod doesn't get its own volume"],
+  causes:["storageClassName missing in volumeClaimTemplates","Wrong StorageClass","Namespace quota insufficient for multiple PVCs","StatefulSet rolled out before storage ready"],
+  cmd:`kubectl describe statefulset <n> -n <ns>
+kubectl get pvc -n <ns> | grep <sts-name>
+kubectl get sts <n> -o yaml | grep -A20 volumeClaimTemplates`,
+  fixes:["Add storageClassName explicitly to volumeClaimTemplates","Verify StorageClass supports dynamic provisioning","Check quota allows multiple PVCs: quota.requests.storage","Note: deleting StatefulSet does NOT delete PVCs — delete manually","PVC naming: <claim-name>-<pod-name>-<ordinal> e.g., data-myapp-0"],
+  tip:"StatefulSet PVCs persist after pod deletion. This is intentional — data survives pod restarts. You must explicitly delete PVCs when decommissioning a StatefulSet."},
+
+  {name:"Volume read-only filesystem errors",sev:"c",tag:"stor/readonly",
+  sym:["read-only file system in application logs","Cannot write to mounted volume","Pod starts but app fails on first write"],
+  causes:["PV became read-only due to I/O errors on underlying disk","fsGroup not set — file ownership mismatch","Secret/ConfigMap volume is inherently read-only","StorageClass has readOnly: true set incorrectly"],
+  cmd:`kubectl exec <pod> -- mount | grep <mountpath>
+kubectl exec <pod> -- ls -la <mountpath>
+kubectl describe pv <pv-name> | grep -i 'access\|mode'
+kubectl get pod <n> -o yaml | grep -A5 securityContext`,
+  fixes:["Set securityContext.fsGroup in pod spec to fix file ownership","Secrets/ConfigMaps are always read-only — copy to emptyDir in init container if write needed","Check underlying PV for I/O errors: kubectl describe pv, then check node dmesg","Verify mountOptions in StorageClass don't include 'ro'","Use emptyDir for scratch space — it's always writable"],
+  tip:"`securityContext.fsGroup: 1000` makes K8s automatically chown all volume mounts to that GID. Essential for apps that need to write to mounted volumes as non-root."}
+]},
+
+{id:"rbac",cat:"Security",ico:"🔐",bg:"#FAECE7",label:"RBAC & Security",
+problems:[
+  {name:"Forbidden 403 — ServiceAccount missing permissions",sev:"w",tag:"rbac/403",
+  sym:["Error from server Forbidden — user cannot list resource","403 in application making K8s API calls","kubectl shows forbidden for specific user"],
+  causes:["No RoleBinding or ClusterRoleBinding for the ServiceAccount","Wrong namespace on RoleBinding — binding in ns A doesn't cover ns B","ServiceAccount name in pod spec doesn't match bound SA","Missing verbs in Role — e.g., list allowed but watch not"],
+  cmd:`kubectl auth can-i list pods -n <ns> \
+  --as=system:serviceaccount:<ns>:<sa>
+kubectl auth can-i --list -n <ns> \
+  --as=system:serviceaccount:<ns>:<sa>
+kubectl describe rolebinding -n <ns>
+kubectl get clusterrolebinding | grep <sa>`,
+  fixes:["Test permissions: kubectl auth can-i list pods --as=system:serviceaccount:<ns>:<sa>","List all permissions: kubectl auth can-i --list --as=...","Create Role with exact verbs needed: get, list, watch, create, patch, delete","Bind it: kubectl create rolebinding <n> --role=<r> --serviceaccount=<ns>:<sa>","Use ClusterRoleBinding only when cluster-wide access genuinely required"],
+  tip:"Never grant cluster-admin to application ServiceAccounts. Define least-privilege Role with exact resources and verbs. Audit regularly: kubectl auth can-i --list --as=..."},
+
+  {name:"Pod Security Admission rejecting pods",sev:"w",tag:"rbac/psa",
+  sym:["Error creating pod: violates PodSecurity policy","Pods work in dev but fail in prod namespace","Admission webhook rejecting pod creation"],
+  causes:["Namespace enforces restricted policy but pod runs as root","Pod requires privileged: true or hostNetwork: true","Container doesn't set allowPrivilegeEscalation: false","Volume type not allowed under baseline/restricted"],
+  cmd:`kubectl get ns <ns> --show-labels | grep pod-security
+kubectl label ns <ns> pod-security.kubernetes.io/enforce=baseline
+# Dry-run to check violations:
+kubectl apply --dry-run=server -f pod.yaml
+kubectl describe ns <ns>`,
+  fixes:["Check namespace labels for pod-security enforcement level","Set securityContext.runAsNonRoot: true in pod spec","Set securityContext.allowPrivilegeEscalation: false on containers","Drop all capabilities: securityContext.capabilities.drop: [ALL]","Use warn mode before enforce: pod-security.kubernetes.io/warn=restricted"],
+  tip:"Rollout PSA safely: warn first (logs violations without blocking), then audit (records violations), then enforce. This gives you visibility before you break anything."}
+]},
+
+{id:"scaling",cat:"Scaling",ico:"📈",bg:"#E6F1FB",label:"Autoscaling Issues",
+problems:[
+  {name:"HPA not scaling — metrics unavailable",sev:"w",tag:"scale/hpa",
+  sym:["HPA shows TARGETS: unknown/80%","kubectl describe hpa shows unable to fetch metrics","Pods under load, no scale-out"],
+  causes:["Metrics Server not installed","Resource requests not set on pods","Custom metrics adapter not configured","RBAC missing for metrics API"],
+  cmd:`kubectl describe hpa <n> -n <ns>
+kubectl top pods -n <ns>
+kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl get pods -n kube-system | grep metrics-server
+kubectl get hpa <n> -o yaml | grep -A10 metrics`,
+  fixes:["Install Metrics Server if missing","Set resource requests on ALL containers — HPA calculates % of request","Verify kubectl top pods returns data","For custom metrics: install Prometheus Adapter or KEDA","Check RBAC allows HPA controller to read metrics API"],
+  tip:"HPA requires resource requests. Without requests it can't compute utilization percentage. `<unknown>` in TARGETS always means either missing requests or missing Metrics Server."},
+
+  {name:"Cluster Autoscaler not adding nodes",sev:"w",tag:"scale/ca",
+  sym:["Pods pending but no new nodes added","CA logs show 'No unschedulable pods'","Scale-out takes too long"],
+  causes:["Pod requests exceed any available instance type","Node group at max capacity","Pod has nodeSelector/affinity that CA can't satisfy","Spot instance unavailability","CA scan interval too long"],
+  cmd:`kubectl logs -n kube-system deployment/cluster-autoscaler | tail -50
+kubectl get configmap cluster-autoscaler-status -n kube-system -o yaml
+kubectl describe pod <pending-pod> | grep Events`,
+  fixes:["Check CA logs — it explicitly says why it can't scale","Verify node group max hasn't been hit in cloud console","Ensure pod nodeSelector/affinity can be satisfied by CA node templates","Reduce --scan-interval for faster response (default 10s)","Use multiple node groups/instance types to increase spot availability"],
+  tip:"CA can only add nodes it knows about. If pending pod needs GPU or specific instance type not in any node group, CA will never scale for it — add the right node group first."}
+]},
+
+{id:"ops",cat:"Operations",ico:"⚙️",bg:"#F1EFE8",label:"CI/CD & Day-2 Operations",
+problems:[
+  {name:"Deployment rollout stuck — new pods not healthy",sev:"c",tag:"ops/rollout",
+  sym:["kubectl rollout status hangs","Old pods not terminating","Progress deadline exceeded error"],
+  causes:["New pod spec has error — CrashLoop/ImagePull","Readiness probe failing on new version","maxUnavailable: 0 with only 1 replica — can't replace","PDB blocking pod termination"],
+  cmd:`kubectl rollout status deployment/<n> -n <ns>
+kubectl describe deployment <n> -n <ns>
+kubectl get rs -n <ns>
+kubectl rollout history deployment/<n>
+kubectl rollout undo deployment/<n>`,
+  fixes:["Rollback immediately: kubectl rollout undo deployment/<n>","Check why new pods fail: kubectl describe pod <new-pod>","Check readiness probe — new version endpoint might have changed","Inspect PDB: kubectl get pdb -n <ns>","Set progressDeadlineSeconds to auto-fail stuck rollouts in CI"],
+  tip:"Set progressDeadlineSeconds: 300 on all Deployments. This auto-fails the rollout after 5 minutes of no progress — your CI pipeline gets a failure instead of hanging forever."},
+
+  {name:"Helm release stuck in pending state",sev:"w",tag:"ops/helm",
+  sym:["helm install/upgrade hangs","helm status shows pending-install","subsequent helm commands fail with 'another operation in progress'"],
+  causes:["Previous helm operation interrupted","K8s API timeout during install","Admission webhook error blocked install midway"],
+  cmd:`helm list -n <ns> -a
+helm status <release> -n <ns>
+kubectl get secrets -n <ns> -l owner=helm,name=<release>
+# Clear stuck state:
+kubectl delete secret -n <ns> -l owner=helm,name=<release>`,
+  fixes:["Check helm status to see current release state","Delete stuck Helm secret: kubectl delete secret -l owner=helm,name=<release> -n <ns>","Then: helm rollback <release> 0 or helm uninstall <release>","Set --timeout in CI: helm upgrade --timeout 5m","Check admission webhooks — they block ALL helm installs on failure"],
+  tip:"Helm stores state in K8s Secrets. Deleting the Helm secret clears the stuck state. This is safe — then reinstall or rollback. Document in your runbook."},
+
+  {name:"Namespace stuck in Terminating",sev:"w",tag:"ops/ns-term",
+  sym:["kubectl delete namespace hangs indefinitely","Namespace STATUS: Terminating","Can't create resources in that namespace"],
+  causes:["Resources with finalizers blocking deletion","CRD resources not cleaned up by controller","Controller for CRD not running anymore"],
+  cmd:`kubectl get ns <n> -o yaml | grep finalizer
+# List all remaining resources:
+kubectl api-resources --verbs=list --namespaced=true -o name | \
+  xargs -I{} kubectl get {} -n <ns> 2>/dev/null | grep -v 'No resources'
+kubectl patch ns <n> -p '{"metadata":{"finalizers":[]}}' --type=merge`,
+  fixes:["Find blocking resources and delete them","Remove finalizers from stuck objects: kubectl patch <resource> <n> -p '{\"metadata\":{\"finalizers\":[]}}'","Last resort: patch namespace itself to remove finalizers","Root fix: ensure CRD controllers implement proper deletion with finalizer cleanup"],
+  tip:"Never remove finalizers blindly — they protect against orphaned cloud resources (ELBs, EBS volumes). Understand what each finalizer does before removing it."},
+
+  {name:"CronJob not running on schedule",sev:"w",tag:"ops/cronjob",
+  sym:["CronJob defined but no Jobs created","Jobs created but pods fail immediately","Schedule appears correct but no execution"],
+  causes:["CronJob accidentally suspended","Cluster timezone vs cron schedule mismatch (always UTC)","startingDeadlineSeconds too short","concurrencyPolicy blocking new job while old runs","failedJobsHistoryLimit reached"],
+  cmd:`kubectl describe cronjob <n> -n <ns>
+kubectl get jobs -n <ns> | grep <cronjob>
+kubectl get cronjob <n> -o yaml | grep -E 'suspend|schedule|deadline|concurrency'
+# Check cluster UTC time:
+kubectl run -it --rm t --image=busybox --restart=Never -- date`,
+  fixes:["Check suspend field: kubectl get cronjob <n> -o yaml | grep suspend","Cron is always UTC — convert your schedule accordingly","Increase startingDeadlineSeconds if jobs start late","Set concurrencyPolicy: Replace if overlapping runs are a problem","Clean old failed jobs or increase failedJobsHistoryLimit"],
+  tip:"CronJobs in K8s 1.27+ support spec.timeZone: 'Asia/Kolkata' to define timezone. Before 1.27, always use UTC in your cron expression and convert mentally."}
+]}
+];
+
+const allCats=['All',...new Set(D.map(d=>d.cat))];
+let activeF='All',srch='';
+
+function buildStats(){
+  const total=D.reduce((a,d)=>a+d.problems.length,0);
+  const crits=D.reduce((a,d)=>a+d.problems.filter(p=>p.sev==='c').length,0);
+  document.getElementById('statsBar').innerHTML=
+    `<span class="stat-pill"><b>${D.length}</b> domains</span>`+
+    `<span class="stat-pill"><b>${total}</b> problems</span>`+
+    `<span class="stat-pill"><b>${crits}</b> critical</span>`;
+}
+
+function buildFilters(){
+  document.getElementById('filterRow').innerHTML=allCats.map(c=>
+    `<button class="fbtn${c===activeF?' on':''}" onclick="setF('${c}')">${c}</button>`).join('');
+}
+
+function setF(f){activeF=f;buildFilters();render()}
+function doSearch(v){srch=v.toLowerCase();render()}
+
+function fmtCmd(cmd){
+  return cmd.split('\n').map(l=>{
+    if(l.trim().startsWith('#'))return`<span class="c-cm">${l}</span>`;
+    if(/^(kubectl|helm|sudo|ETCD|crictl|calicoctl|cilium|docker|find|du|df|openssl)/.test(l.trim()))return`<span class="c-kw">${l}</span>`;
+    return l;
+  }).join('\n');
+}
+
+function render(){
+  const wrap=document.getElementById('domWrap');
+  const noRes=document.getElementById('noRes');
+  let html='',total=0;
+
+  D.forEach(dom=>{
+    if(activeF!=='All'&&dom.cat!==activeF)return;
+    const probs=dom.problems.filter(p=>{
+      if(!srch)return true;
+      return [p.name,p.tag,...p.sym,...p.causes,...p.fixes].join(' ').toLowerCase().includes(srch);
+    });
+    if(!probs.length)return;
+    total+=probs.length;
+    const did='d_'+dom.id;
+    html+=`<div class="dom${srch?' open':''}" id="${did}">
+<div class="dom-hdr" onclick="toggleDom('${did}')">
+<div class="dom-ico" style="background:${dom.bg}">${dom.ico}</div>
+<span class="dom-title">${dom.label}</span>
+<div class="dom-meta"><span class="dom-cnt">${probs.length}</span><span class="chev">▾</span></div>
+</div>
+<div class="dom-body">${probs.map((p,i)=>buildProb(did,i,p)).join('')}</div>
+</div>`;
+  });
+
+  wrap.innerHTML=html;
+  noRes.style.display=total===0?'block':'none';
+}
+
+function buildProb(did,i,p){
+  const pid=`${did}_p${i}`;
+  const sc=p.sev==='c'?'sc':p.sev==='w'?'sw':'si';
+  const sl=p.sev==='c'?'Critical':p.sev==='w'?'Warning':'Info';
+  return`<div class="prob" id="${pid}">
+<div class="prob-hdr" onclick="toggleProb('${pid}')">
+<span class="sev ${sc}">${sl}</span>
+<span class="prob-name">${p.name}</span>
+<span class="prob-tag">${p.tag}</span>
+<span class="arr">▶</span>
+</div>
+<div class="detail">
+<div class="sl">Symptoms</div>
+<ul class="item-list">${p.sym.map(s=>`<li>${s}</li>`).join('')}</ul>
+<div class="sl">Root causes</div>
+<ul class="item-list">${p.causes.map(c=>`<li>${c}</li>`).join('')}</ul>
+<div class="sl">Diagnostic commands</div>
+<div class="cmd">${fmtCmd(p.cmd)}</div>
+<div class="sl">Ordered fixes</div>
+<ul class="fix-list">${p.fixes.map((f,n)=>`<li><span class="fnum">${n+1}</span><p>${f}</p></li>`).join('')}</ul>
+<div class="tip"><strong>Pro tip:</strong> ${p.tip}</div>
+</div>
+</div>`;
+}
+
+function toggleDom(id){document.getElementById(id).classList.toggle('open')}
+function toggleProb(id){document.getElementById(id).classList.toggle('open')}
+
+buildStats();buildFilters();render();
+</script>
